@@ -3,23 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>運彩多注系統</title>
+<title>運彩記帳系統 V3</title>
 
 <style>
-body { font-family: Arial; background:#0f172a; color:white; padding:16px; }
-.card { background:#1e293b; padding:12px; margin:10px 0; border-radius:10px; }
-input, select { width:100%; padding:10px; margin:5px 0; font-size:16px; }
-button { width:100%; padding:12px; margin-top:10px; }
+body {
+    font-family: Arial;
+    background:#0f172a;
+    color:white;
+    padding:16px;
+    margin:0;
+}
 
-table { width:100%; margin-top:10px; border-collapse:collapse; }
-td, th { border:1px solid #334155; padding:6px; text-align:center; }
+h2 { text-align:center; }
+
+.card {
+    background:#1e293b;
+    padding:12px;
+    margin:10px 0;
+    border-radius:10px;
+}
+
+input, select {
+    width:100%;
+    padding:10px;
+    margin:6px 0;
+    font-size:16px;
+    border-radius:8px;
+    border:none;
+}
+
+button {
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    font-size:16px;
+    background:#38bdf8;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+
+td, th {
+    border:1px solid #334155;
+    padding:6px;
+    text-align:center;
+    font-size:14px;
+}
 
 .delBtn {
     background:#ef4444;
     color:white;
     border:none;
-    padding:5px 8px;
+    padding:6px 10px;
     border-radius:6px;
+}
+
+#total {
+    text-align:center;
+    margin-top:15px;
+    font-size:18px;
 }
 </style>
 
@@ -27,16 +79,16 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 
 <body>
 
-<h2>運彩多注系統（同場可多注）</h2>
+<h2>運彩記帳系統 V3</h2>
 
 <div class="card">
 
 <input id="match" placeholder="主隊 vs 客隊">
 
 <select id="line">
+  <option value="O2.5">大2.5</option>
   <option value="O2.75">大2.75</option>
   <option value="O3">大3.0</option>
-  <option value="O2.5">大2.5</option>
 </select>
 
 <input id="odds" type="number" step="0.01" placeholder="賠率">
@@ -57,13 +109,13 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <th>金額</th>
 <th>比分</th>
 <th>獲利</th>
-<th>刪除</th>
+<th>刪</th>
 </tr>
 </thead>
 <tbody id="list"></tbody>
 </table>
 
-<h3 id="total">總盈虧：0</h3>
+<div id="total">總盈虧：0</div>
 
 <script>
 
@@ -78,23 +130,24 @@ function calc(line, odds, stake, home, away) {
     const total = home + away;
     let profit = 0;
 
-    // 大2.75
-    if (line === "O2.75") {
-        if (total >= 4) profit = stake * odds - stake;
-        else if (total === 3) profit = (stake * odds / 2) - (stake / 2);
+    if (line === "O2.5") {
+        if (total >= 3) profit = stake * odds - stake;
         else profit = -stake;
     }
 
-    // 大3.0（標準）
+    if (line === "O2.75") {
+        if (total >= 4) {
+            profit = stake * odds - stake;
+        } else if (total === 3) {
+            profit = (stake * odds / 2) - (stake / 2);
+        } else {
+            profit = -stake;
+        }
+    }
+
     if (line === "O3") {
         if (total > 3) profit = stake * odds - stake;
         else if (total === 3) profit = 0;
-        else profit = -stake;
-    }
-
-    // 大2.5
-    if (line === "O2.5") {
-        if (total >= 3) profit = stake * odds - stake;
         else profit = -stake;
     }
 
@@ -119,7 +172,7 @@ function render() {
             <td>${b.stake}</td>
             <td>${b.home}:${b.away}</td>
             <td>${b.profit.toFixed(2)}</td>
-            <td><button class="delBtn" onclick="del(${i})">刪</button></td>
+            <td><button class="delBtn" onclick="del(${i})">X</button></td>
         </tr>`;
     });
 
@@ -129,16 +182,33 @@ function render() {
 
 function addBet() {
 
-    const bet = {
-        match: document.getElementById("match").value,
-        line: document.getElementById("line").value,
-        odds: parseFloat(document.getElementById("odds").value),
-        stake: parseFloat(document.getElementById("stake").value),
-        home: parseInt(document.getElementById("homeScore").value),
-        away: parseInt(document.getElementById("awayScore").value),
-    };
+    const match = document.getElementById("match").value || "未命名比賽";
+    const line = document.getElementById("line").value;
 
-    bet.profit = calc(bet.line, bet.odds, bet.stake, bet.home, bet.away);
+    const odds = parseFloat(document.getElementById("odds").value);
+    const stake = parseFloat(document.getElementById("stake").value);
+    const home = parseInt(document.getElementById("homeScore").value);
+    const away = parseInt(document.getElementById("awayScore").value);
+
+    if (
+        isNaN(odds) ||
+        isNaN(stake) ||
+        isNaN(home) ||
+        isNaN(away)
+    ) {
+        alert("請完整填寫：賠率 / 金額 / 比分");
+        return;
+    }
+
+    const bet = {
+        match,
+        line,
+        odds,
+        stake,
+        home,
+        away,
+        profit: calc(line, odds, stake, home, away)
+    };
 
     bets.push(bet);
 
@@ -152,6 +222,7 @@ function del(i) {
     render();
 }
 
+// 初始載入
 render();
 
 </script>
