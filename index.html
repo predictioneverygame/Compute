@@ -3,25 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>運彩記帳系統 V3</title>
+<title>運彩系統（聯賽版）</title>
 
 <style>
-body {
-    font-family: Arial;
-    background:#0f172a;
-    color:white;
-    padding:16px;
-    margin:0;
-}
-
-h2 { text-align:center; }
-
-.card {
-    background:#1e293b;
-    padding:12px;
-    margin:10px 0;
-    border-radius:10px;
-}
+body { font-family: Arial; background:#0f172a; color:white; padding:16px; }
+.card { background:#1e293b; padding:12px; margin:10px 0; border-radius:10px; }
 
 input, select {
     width:100%;
@@ -36,15 +22,10 @@ button {
     width:100%;
     padding:12px;
     margin-top:10px;
-    font-size:16px;
     background:#38bdf8;
     border:none;
     border-radius:10px;
     font-weight:bold;
-}
-
-button:active {
-    transform: scale(0.98);
 }
 
 table {
@@ -57,7 +38,6 @@ td, th {
     border:1px solid #334155;
     padding:6px;
     text-align:center;
-    font-size:14px;
 }
 
 .delBtn {
@@ -67,24 +47,30 @@ td, th {
     padding:6px 10px;
     border-radius:6px;
 }
-
-#total {
-    text-align:center;
-    margin-top:15px;
-    font-size:18px;
-}
 </style>
 
 </head>
 
 <body>
 
-<h2>運彩記帳系統 V3</h2>
+<h2>運彩系統（聯賽 + 球隊下拉）</h2>
 
 <div class="card">
 
-<input id="match" placeholder="主隊 vs 客隊">
+<!-- 聯賽 -->
+<select id="league" onchange="updateTeams()">
+  <option value="EPL">英超</option>
+  <option value="LaLiga">西甲</option>
+  <option value="SerieA">義甲</option>
+</select>
 
+<!-- 主隊 -->
+<select id="home"></select>
+
+<!-- 客隊 -->
+<select id="away"></select>
+
+<!-- 盤口 -->
 <select id="line">
   <option value="O2.5">大2.5</option>
   <option value="O2.75">大2.75</option>
@@ -104,6 +90,7 @@ td, th {
 <table>
 <thead>
 <tr>
+<th>聯賽</th>
 <th>比賽</th>
 <th>盤口</th>
 <th>金額</th>
@@ -115,14 +102,37 @@ td, th {
 <tbody id="list"></tbody>
 </table>
 
-<div id="total">總盈虧：0</div>
+<h3 id="total">總盈虧：0</h3>
 
 <script>
+
+const teams = {
+  EPL: ["Arsenal", "Chelsea", "Liverpool", "Man City", "Man United", "Tottenham"],
+  LaLiga: ["Barcelona", "Real Madrid", "Atletico Madrid", "Sevilla"],
+  SerieA: ["Inter", "AC Milan", "Juventus", "Napoli"]
+};
 
 let bets = JSON.parse(localStorage.getItem("bets") || "[]");
 
 function save() {
     localStorage.setItem("bets", JSON.stringify(bets));
+}
+
+// 初始化球隊
+function updateTeams() {
+
+    const league = document.getElementById("league").value;
+
+    const home = document.getElementById("home");
+    const away = document.getElementById("away");
+
+    home.innerHTML = "";
+    away.innerHTML = "";
+
+    teams[league].forEach(t => {
+        home.innerHTML += `<option value="${t}">${t}</option>`;
+        away.innerHTML += `<option value="${t}">${t}</option>`;
+    });
 }
 
 function calc(line, odds, stake, home, away) {
@@ -167,10 +177,11 @@ function render() {
 
         list.innerHTML += `
         <tr>
-            <td>${b.match}</td>
+            <td>${b.league}</td>
+            <td>${b.home} vs ${b.away}</td>
             <td>${b.line}</td>
             <td>${b.stake}</td>
-            <td>${b.home}:${b.away}</td>
+            <td>${b.homeScore}:${b.awayScore}</td>
             <td>${b.profit.toFixed(2)}</td>
             <td><button class="delBtn" onclick="del(${i})">X</button></td>
         </tr>`;
@@ -182,35 +193,35 @@ function render() {
 
 function addBet() {
 
-    const match = document.getElementById("match").value || "未命名比賽";
-    const line = document.getElementById("line").value;
+    const league = document.getElementById("league").value;
+    const home = document.getElementById("home").value;
+    const away = document.getElementById("away").value;
 
+    const line = document.getElementById("line").value;
     const odds = parseFloat(document.getElementById("odds").value);
     const stake = parseFloat(document.getElementById("stake").value);
-    const home = parseInt(document.getElementById("homeScore").value);
-    const away = parseInt(document.getElementById("awayScore").value);
 
-    if (
-        isNaN(odds) ||
-        isNaN(stake) ||
-        isNaN(home) ||
-        isNaN(away)
-    ) {
-        alert("請完整填寫：賠率 / 金額 / 比分");
+    const homeScore = parseInt(document.getElementById("homeScore").value);
+    const awayScore = parseInt(document.getElementById("awayScore").value);
+
+    if (isNaN(odds) || isNaN(stake) || isNaN(homeScore) || isNaN(awayScore)) {
+        alert("請完整填寫資料");
         return;
     }
 
-    const bet = {
-        match,
+    const profit = calc(line, odds, stake, homeScore, awayScore);
+
+    bets.push({
+        league,
+        home,
+        away,
         line,
         odds,
         stake,
-        home,
-        away,
-        profit: calc(line, odds, stake, home, away)
-    };
-
-    bets.push(bet);
+        homeScore,
+        awayScore,
+        profit
+    });
 
     save();
     render();
@@ -222,7 +233,8 @@ function del(i) {
     render();
 }
 
-// 初始載入
+// 初始化
+updateTeams();
 render();
 
 </script>
