@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>運彩多場系統 MVP</title>
+<title>運彩系統（可保存版）</title>
 
 <style>
 body { font-family: Arial; background:#0f172a; color:white; padding:16px; }
@@ -27,10 +27,9 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 
 <body>
 
-<h2>運彩多場結算系統</h2>
+<h2>運彩結算（可保存版）</h2>
 
 <div class="card">
-<h3>新增投注</h3>
 
 <input id="match" placeholder="主隊 vs 客隊">
 
@@ -46,9 +45,8 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <input id="awayScore" type="number" placeholder="客隊比分">
 
 <button onclick="addBet()">新增投注</button>
-</div>
 
-<h3>投注紀錄</h3>
+</div>
 
 <table>
 <thead>
@@ -58,7 +56,7 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <th>金額</th>
 <th>比分</th>
 <th>獲利</th>
-<th>操作</th>
+<th>刪除</th>
 </tr>
 </thead>
 <tbody id="list"></tbody>
@@ -68,8 +66,11 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 
 <script>
 
-let totalProfit = 0;
-let bets = [];
+let bets = JSON.parse(localStorage.getItem("bets") || "[]");
+
+function save() {
+    localStorage.setItem("bets", JSON.stringify(bets));
+}
 
 function calc(betType, odds, stake, home, away) {
 
@@ -77,23 +78,15 @@ function calc(betType, odds, stake, home, away) {
     let profit = 0;
 
     if (betType === "O2.75") {
-        if (total >= 4) {
-            profit = stake * odds - stake;
-        } else if (total === 3) {
-            profit = (stake * odds / 2) - (stake / 2);
-        } else {
-            profit = -stake;
-        }
+        if (total >= 4) profit = stake * odds - stake;
+        else if (total === 3) profit = (stake * odds / 2) - (stake / 2);
+        else profit = -stake;
     }
 
     if (betType === "U2.75") {
-        if (total <= 2) {
-            profit = stake * odds - stake;
-        } else if (total === 3) {
-            profit = -(stake / 2);
-        } else {
-            profit = -stake;
-        }
+        if (total <= 2) profit = stake * odds - stake;
+        else if (total === 3) profit = -(stake / 2);
+        else profit = -stake;
     }
 
     return profit;
@@ -104,11 +97,11 @@ function render() {
     const list = document.getElementById("list");
     list.innerHTML = "";
 
-    totalProfit = 0;
+    let total = 0;
 
-    bets.forEach((b, index) => {
+    bets.forEach((b, i) => {
 
-        totalProfit += b.profit;
+        total += b.profit;
 
         list.innerHTML += `
         <tr>
@@ -117,42 +110,40 @@ function render() {
             <td>${b.stake}</td>
             <td>${b.home}:${b.away}</td>
             <td>${b.profit.toFixed(2)}</td>
-            <td><button class="delBtn" onclick="deleteBet(${index})">刪除</button></td>
+            <td><button class="delBtn" onclick="del(${i})">刪</button></td>
         </tr>`;
     });
 
     document.getElementById("total").innerText =
-        "總盈虧：" + totalProfit.toFixed(2);
+        "總盈虧：" + total.toFixed(2);
 }
 
 function addBet() {
 
-    const match = document.getElementById("match").value;
-    const betType = document.getElementById("betType").value;
-    const odds = parseFloat(document.getElementById("odds").value);
-    const stake = parseFloat(document.getElementById("stake").value);
-    const home = parseInt(document.getElementById("homeScore").value);
-    const away = parseInt(document.getElementById("awayScore").value);
+    const bet = {
+        match: document.getElementById("match").value,
+        betType: document.getElementById("betType").value,
+        odds: parseFloat(document.getElementById("odds").value),
+        stake: parseFloat(document.getElementById("stake").value),
+        home: parseInt(document.getElementById("homeScore").value),
+        away: parseInt(document.getElementById("awayScore").value),
+    };
 
-    const profit = calc(betType, odds, stake, home, away);
+    bet.profit = calc(bet.betType, bet.odds, bet.stake, bet.home, bet.away);
 
-    bets.push({
-        match,
-        betType,
-        odds,
-        stake,
-        home,
-        away,
-        profit
-    });
+    bets.push(bet);
 
+    save();
     render();
 }
 
-function deleteBet(index) {
-    bets.splice(index, 1);
+function del(i) {
+    bets.splice(i, 1);
+    save();
     render();
 }
+
+render();
 
 </script>
 
