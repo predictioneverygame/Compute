@@ -10,8 +10,17 @@ body { font-family: Arial; background:#0f172a; color:white; padding:16px; }
 .card { background:#1e293b; padding:12px; margin:10px 0; border-radius:10px; }
 input, select { width:100%; padding:10px; margin:5px 0; font-size:16px; }
 button { width:100%; padding:12px; margin-top:10px; }
+
 table { width:100%; margin-top:10px; border-collapse:collapse; }
 td, th { border:1px solid #334155; padding:6px; text-align:center; }
+
+.delBtn {
+    background:#ef4444;
+    color:white;
+    border:none;
+    padding:5px 8px;
+    border-radius:6px;
+}
 </style>
 
 </head>
@@ -23,7 +32,6 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <div class="card">
 <h3>新增投注</h3>
 
-<input id="league" placeholder="聯賽">
 <input id="match" placeholder="主隊 vs 客隊">
 
 <select id="betType">
@@ -37,7 +45,7 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <input id="homeScore" type="number" placeholder="主隊比分">
 <input id="awayScore" type="number" placeholder="客隊比分">
 
-<button onclick="addBet()">新增並計算</button>
+<button onclick="addBet()">新增投注</button>
 </div>
 
 <h3>投注紀錄</h3>
@@ -48,8 +56,9 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <th>比賽</th>
 <th>盤口</th>
 <th>金額</th>
-<th>結果</th>
+<th>比分</th>
 <th>獲利</th>
+<th>操作</th>
 </tr>
 </thead>
 <tbody id="list"></tbody>
@@ -60,6 +69,7 @@ td, th { border:1px solid #334155; padding:6px; text-align:center; }
 <script>
 
 let totalProfit = 0;
+let bets = [];
 
 function calc(betType, odds, stake, home, away) {
 
@@ -89,6 +99,32 @@ function calc(betType, odds, stake, home, away) {
     return profit;
 }
 
+function render() {
+
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    totalProfit = 0;
+
+    bets.forEach((b, index) => {
+
+        totalProfit += b.profit;
+
+        list.innerHTML += `
+        <tr>
+            <td>${b.match}</td>
+            <td>${b.betType}</td>
+            <td>${b.stake}</td>
+            <td>${b.home}:${b.away}</td>
+            <td>${b.profit.toFixed(2)}</td>
+            <td><button class="delBtn" onclick="deleteBet(${index})">刪除</button></td>
+        </tr>`;
+    });
+
+    document.getElementById("total").innerText =
+        "總盈虧：" + totalProfit.toFixed(2);
+}
+
 function addBet() {
 
     const match = document.getElementById("match").value;
@@ -100,20 +136,24 @@ function addBet() {
 
     const profit = calc(betType, odds, stake, home, away);
 
-    totalProfit += profit;
+    bets.push({
+        match,
+        betType,
+        odds,
+        stake,
+        home,
+        away,
+        profit
+    });
 
-    const row = `
-    <tr>
-        <td>${match}</td>
-        <td>${betType}</td>
-        <td>${stake}</td>
-        <td>${home}:${away}</td>
-        <td>${profit.toFixed(2)}</td>
-    </tr>`;
-
-    document.getElementById("list").innerHTML += row;
-    document.getElementById("total").innerText = "總盈虧：" + totalProfit.toFixed(2);
+    render();
 }
+
+function deleteBet(index) {
+    bets.splice(index, 1);
+    render();
+}
+
 </script>
 
 </body>
