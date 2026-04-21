@@ -3,11 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>運彩系統（聯賽版）</title>
+<title>運彩系統 V5</title>
 
 <style>
-body { font-family: Arial; background:#0f172a; color:white; padding:16px; }
-.card { background:#1e293b; padding:12px; margin:10px 0; border-radius:10px; }
+body {
+    font-family: Arial;
+    background:#0f172a;
+    color:white;
+    padding:16px;
+    margin:0;
+}
+
+h2 { text-align:center; }
+
+.card {
+    background:#1e293b;
+    padding:12px;
+    margin:10px 0;
+    border-radius:10px;
+}
 
 input, select {
     width:100%;
@@ -22,10 +36,15 @@ button {
     width:100%;
     padding:12px;
     margin-top:10px;
+    font-size:16px;
     background:#38bdf8;
     border:none;
     border-radius:10px;
     font-weight:bold;
+}
+
+button:active {
+    transform: scale(0.98);
 }
 
 table {
@@ -38,6 +57,7 @@ td, th {
     border:1px solid #334155;
     padding:6px;
     text-align:center;
+    font-size:13px;
 }
 
 .delBtn {
@@ -47,13 +67,19 @@ td, th {
     padding:6px 10px;
     border-radius:6px;
 }
+
+#total {
+    text-align:center;
+    margin-top:15px;
+    font-size:18px;
+}
 </style>
 
 </head>
 
 <body>
 
-<h2>運彩系統（聯賽 + 球隊下拉）</h2>
+<h2>運彩記帳系統 V5</h2>
 
 <div class="card">
 
@@ -102,7 +128,7 @@ td, th {
 <tbody id="list"></tbody>
 </table>
 
-<h3 id="total">總盈虧：0</h3>
+<div id="total">總盈虧：0</div>
 
 <script>
 
@@ -112,13 +138,22 @@ const teams = {
   SerieA: ["Inter", "AC Milan", "Juventus", "Napoli"]
 };
 
-let bets = JSON.parse(localStorage.getItem("bets") || "[]");
+// ---------- 安全初始化 ----------
+let bets = [];
 
-function save() {
-    localStorage.setItem("bets", JSON.stringify(bets));
+try {
+    bets = JSON.parse(localStorage.getItem("bets")) || [];
+} catch (e) {
+    bets = [];
 }
 
-// 初始化球隊
+// ---------- 工具 ----------
+function toNum(v) {
+    const n = parseFloat(v);
+    return isNaN(n) ? null : n;
+}
+
+// ---------- 初始化球隊 ----------
 function updateTeams() {
 
     const league = document.getElementById("league").value;
@@ -135,6 +170,7 @@ function updateTeams() {
     });
 }
 
+// ---------- 計算 ----------
 function calc(line, odds, stake, home, away) {
 
     const total = home + away;
@@ -164,6 +200,12 @@ function calc(line, odds, stake, home, away) {
     return profit;
 }
 
+// ---------- 儲存 ----------
+function save() {
+    localStorage.setItem("bets", JSON.stringify(bets));
+}
+
+// ---------- 渲染 ----------
 function render() {
 
     const list = document.getElementById("list");
@@ -173,7 +215,8 @@ function render() {
 
     bets.forEach((b, i) => {
 
-        total += b.profit;
+        const profit = isNaN(b.profit) ? 0 : b.profit;
+        total += profit;
 
         list.innerHTML += `
         <tr>
@@ -182,7 +225,7 @@ function render() {
             <td>${b.line}</td>
             <td>${b.stake}</td>
             <td>${b.homeScore}:${b.awayScore}</td>
-            <td>${b.profit.toFixed(2)}</td>
+            <td>${profit.toFixed(2)}</td>
             <td><button class="delBtn" onclick="del(${i})">X</button></td>
         </tr>`;
     });
@@ -191,21 +234,21 @@ function render() {
         "總盈虧：" + total.toFixed(2);
 }
 
+// ---------- 新增 ----------
 function addBet() {
 
     const league = document.getElementById("league").value;
     const home = document.getElementById("home").value;
     const away = document.getElementById("away").value;
-
     const line = document.getElementById("line").value;
-    const odds = parseFloat(document.getElementById("odds").value);
-    const stake = parseFloat(document.getElementById("stake").value);
 
-    const homeScore = parseInt(document.getElementById("homeScore").value);
-    const awayScore = parseInt(document.getElementById("awayScore").value);
+    const odds = toNum(document.getElementById("odds").value);
+    const stake = toNum(document.getElementById("stake").value);
+    const homeScore = toNum(document.getElementById("homeScore").value);
+    const awayScore = toNum(document.getElementById("awayScore").value);
 
-    if (isNaN(odds) || isNaN(stake) || isNaN(homeScore) || isNaN(awayScore)) {
-        alert("請完整填寫資料");
+    if (!odds || !stake || homeScore === null || awayScore === null) {
+        alert("請完整填寫所有欄位");
         return;
     }
 
@@ -227,13 +270,14 @@ function addBet() {
     render();
 }
 
+// ---------- 刪除 ----------
 function del(i) {
     bets.splice(i, 1);
     save();
     render();
 }
 
-// 初始化
+// ---------- 初始化 ----------
 updateTeams();
 render();
 
