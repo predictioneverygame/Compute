@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>運彩結算 MVP</title>
+
+<style>
+body {
+    font-family: Arial;
+    padding: 16px;
+    background: #0f172a;
+    color: white;
+    margin: 0;
+}
+
+h2 { text-align:center; }
+
+.card {
+    background: #1e293b;
+    padding: 14px;
+    margin: 12px 0;
+    border-radius: 12px;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0;
+    border-radius: 8px;
+    border: none;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: #38bdf8;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+#result {
+    text-align:center;
+    font-size: 20px;
+    margin-top: 20px;
+}
+</style>
+
+</head>
+
+<body>
+
+<h2>運彩結算 MVP</h2>
+
+<div class="card">
+<h3>比賽資訊</h3>
+<input id="league" placeholder="聯賽">
+<input id="home" placeholder="主隊">
+<input id="away" placeholder="客隊">
+</div>
+
+<div class="card">
+<h3>投注資訊</h3>
+
+<select id="betType">
+  <option value="O2.75">大2.75</option>
+  <option value="U2.75">小2.75</option>
+</select>
+
+<input id="odds" type="number" step="0.01" placeholder="賠率">
+<input id="stake" type="number" placeholder="投注金額">
+</div>
+
+<div class="card">
+<h3>比賽結果</h3>
+<input id="homeScore" type="number" placeholder="主隊比分">
+<input id="awayScore" type="number" placeholder="客隊比分">
+</div>
+
+<button onclick="calculate()">計算結果</button>
+
+<div id="result"></div>
+
+<script>
+function calculate() {
+
+    const betType = document.getElementById("betType").value;
+    const odds = parseFloat(document.getElementById("odds").value);
+    const stake = parseFloat(document.getElementById("stake").value);
+
+    const home = parseInt(document.getElementById("homeScore").value);
+    const away = parseInt(document.getElementById("awayScore").value);
+
+    const total = home + away;
+
+    let profit = 0;
+
+    // 大2.75
+    if (betType === "O2.75") {
+        if (total >= 4) {
+            profit = stake * odds - stake;
+        } else if (total === 3) {
+            profit = (stake * odds / 2) - (stake / 2);
+        } else {
+            profit = -stake;
+        }
+    }
+
+    // 小2.75
+    if (betType === "U2.75") {
+        if (total <= 2) {
+            profit = stake * odds - stake;
+        } else if (total === 3) {
+            profit = -(stake / 2);
+        } else {
+            profit = -stake;
+        }
+    }
+
+    document.getElementById("result").innerHTML =
+        "總進球：<b>" + total + "</b><br>獲利：<b>" + profit.toFixed(2) + "</b>";
+}
+</script>
+
+</body>
+</html>
